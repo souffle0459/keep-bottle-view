@@ -1,69 +1,232 @@
-import Image from "next/image";
+'use client'
+
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+
+type Customer = {
+  id: number
+  customer_id: string
+  customer_name: string
+  hostess: string | null
+}
+
+type Bottle = {
+  id: number
+  bottle_name: string
+  brand: string
+  stock_type: string
+  stock_value: string
+  updated_at: string
+}
 
 export default function Home() {
+
+  const [customers, setCustomers] =
+    useState<Customer[]>([])
+
+  const [searchText, setSearchText] =
+    useState('')
+
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<Customer | null>(null)
+
+  const [bottles, setBottles] =
+    useState<Bottle[]>([])
+
+  useEffect(() => {
+    loadCustomers()
+  }, [])
+
+  async function loadCustomers() {
+
+    const { data } = await supabase
+      .from('customers')
+      .select('*')
+      .order('customer_id')
+
+    setCustomers(data || [])
+  }
+
+  async function loadBottles(
+    customerId: string
+  ) {
+
+    const { data } = await supabase
+      .from('bottles')
+      .select('*')
+      .eq('customer_id', customerId)
+
+    setBottles(data || [])
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+
+    <main className="p-4 max-w-4xl mx-auto">
+
+      <h1 className="text-3xl font-bold mb-5">
+        キープボトル検索
+      </h1>
+
+      <input
+        value={searchText}
+        onChange={(e) =>
+          setSearchText(
+            e.target.value
+          )
+        }
+        placeholder="顧客検索"
+        className="border p-3 w-full rounded-lg mb-4"
+      />
+
+      {customers
+        .filter(
+          (customer) =>
+            customer.customer_name
+              .toLowerCase()
+              .includes(
+                searchText.toLowerCase()
+              ) ||
+            customer.customer_id
+              .toLowerCase()
+              .includes(
+                searchText.toLowerCase()
+              )
+        )
+        .map((customer) => (
+
+          <div
+            key={customer.id}
+            className="border rounded-xl p-4 mb-3"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+            <div className="font-bold text-lg">
+              {customer.customer_name}
+            </div>
+
+            <div className="text-sm text-gray-500">
+              顧客番号：
+              {customer.customer_id}
+            </div>
+
+            <div className="text-sm text-gray-500">
+              担当：
+              {customer.hostess || '未登録'}
+            </div>
+
+            <button
+              onClick={() => {
+                setSelectedCustomer(
+                  customer
+                )
+
+                loadBottles(
+                  customer.customer_id
+                )
+              }}
+              className="bg-blue-600 text-white px-4 py-2 rounded mt-2"
+            >
+              詳細
+            </button>
+
+          </div>
+
+        ))}
+
+      {selectedCustomer && (
+
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+
+          <div className="bg-white text-black w-full max-w-md rounded-xl p-5 max-h-[90vh] overflow-y-auto">
+
+            <h2 className="text-xl font-bold mb-3">
+              {selectedCustomer.customer_name}
+            </h2>
+
+            <p className="mb-2">
+              担当ホステス：
+              {selectedCustomer.hostess || '未登録'}
+            </p>
+
+            <p className="mb-4">
+              顧客番号：
+              {selectedCustomer.customer_id}
+            </p>
+
+            <hr className="my-4" />
+
+            <h3 className="font-bold text-lg mb-3">
+              登録ボトル
+            </h3>
+
+            {bottles.length === 0 ? (
+
+              <p>
+                登録ボトルなし
+              </p>
+
+            ) : (
+
+              bottles.map(
+                (bottle) => (
+
+                  <div
+                    key={bottle.id}
+                    className="border rounded p-3 mb-3"
+                  >
+
+                    <div className="font-bold">
+                      {bottle.bottle_name}
+                    </div>
+
+                    <div>
+                      銘柄：
+                      {bottle.brand}
+                    </div>
+
+                    <div>
+                      状態：
+
+                      {bottle.stock_type === 'gram'
+                        ? `${bottle.stock_value}g`
+                        : bottle.stock_type ===
+                          'vipShelf'
+                        ? '常連棚'
+                        : '通常棚'}
+                    </div>
+
+                    <div>
+                      最終編集日：
+                      {bottle.updated_at?.slice(
+                        0,
+                        10
+                      )}
+                    </div>
+
+                  </div>
+
+                )
+              )
+
+            )}
+
+            <button
+              onClick={() =>
+                setSelectedCustomer(
+                  null
+                )
+              }
+              className="bg-gray-500 text-white px-3 py-2 rounded"
+            >
+              閉じる
+            </button>
+
+          </div>
+
         </div>
-      </main>
-    </div>
-  );
+
+      )}
+
+    </main>
+
+  )
 }
