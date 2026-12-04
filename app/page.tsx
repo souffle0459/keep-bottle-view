@@ -33,8 +33,15 @@ export default function Home() {
   const [bottles, setBottles] =
     useState<Bottle[]>([])
 
+    const [allBottles, setAllBottles] =
+  useState<any[]>([])
+
   useEffect(() => {
+
     loadCustomers()
+  
+    loadAllBottles()
+  
   }, [])
 
   async function loadCustomers() {
@@ -45,6 +52,15 @@ export default function Home() {
       .order('customer_id')
 
     setCustomers(data || [])
+  }
+  async function loadAllBottles() {
+
+    const { data } = await supabase
+      .from('bottles')
+      .select('*')
+  
+    setAllBottles(data || [])
+  
   }
 
   async function loadBottles(
@@ -79,19 +95,60 @@ export default function Home() {
       />
 
       {customers
-        .filter(
-          (customer) =>
-            customer.customer_name
-              .toLowerCase()
-              .includes(
-                searchText.toLowerCase()
-              ) ||
-            customer.customer_id
-              .toLowerCase()
-              .includes(
-                searchText.toLowerCase()
+       .filter((customer) => {
+
+        const text =
+          searchText.toLowerCase()
+      
+        const customerMatch =
+      
+          customer.customer_name
+            ?.toLowerCase()
+            .includes(text)
+      
+          ||
+      
+          customer.customer_id
+            ?.toLowerCase()
+            .includes(text)
+      
+          ||
+      
+          (customer.hostess || '')
+            .toLowerCase()
+            .includes(text)
+      
+        const bottleMatch =
+          allBottles.some(
+            (bottle) =>
+      
+              bottle.customer_id ===
+                customer.customer_id
+      
+              &&
+      
+              (
+      
+                bottle.bottle_name
+                  ?.toLowerCase()
+                  .includes(text)
+      
+                ||
+      
+                bottle.brand
+                  ?.toLowerCase()
+                  .includes(text)
+      
               )
+      
+          )
+      
+        return (
+          customerMatch ||
+          bottleMatch
         )
+      
+      })
         .map((customer) => (
 
           <div
